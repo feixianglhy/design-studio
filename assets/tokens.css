@@ -1,0 +1,18 @@
+/* design-studio 色卡
+ * 供设计系统引用，所有颜色取自 docs/design-system.md
+ */
+:root {
+  /* 主色 */
+  --ink:      #12141C;
+  --paper:    #F4F1EA;
+  --blue:     #2B5CE6;
+
+  /* 辅助色 */
+  --teal:     #12B5A5;
+  --coral:    #FF6B4A;
+  --amber:    #F5B82E;
+
+  /* 中性色 */
+  --muted:    #8A8F9C;
+  --line:     #D8D3C8;
+}
