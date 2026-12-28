@@ -1,11 +1,11 @@
 #!/bin/bash
-# design-studio 导出与提交流水线
+# design-studio 导出与提交流水线（Illustrator 2027 适配版）
 #
 # 用法：
-#   ./publish.sh <资产名>              # 导出并提交已有 .ai 源文件
+#   ./publish.sh <资产名>              # 用默认提交信息
 #   ./publish.sh <资产名> "<提交信息>"  # 自定义提交信息
 #
-# 步骤：导出 SVG/PNG → 压缩 PNG → 同步到仓库 → commit → push
+# 步骤：生成 SVG → sips 转 PNG → 同步到仓库 → commit → push
 
 set -euo pipefail
 
@@ -13,7 +13,6 @@ ASSET="${1:-}"
 MSG="${2:-}"
 ROOT="/Users/liguanhai/WorkBuddy/2026-12-27-16-15-07"
 STUDIO="$ROOT/design-studio"
-REPO_URL="https://github.com/feixianglhy/design-studio.git"
 
 if [ -z "$ASSET" ]; then
     echo "用法: $0 <资产名> [提交信息]"
@@ -36,29 +35,26 @@ fi
 set -a; . "$ENV_FILE"; set +a
 TOKEN="$GITHUB_PERSONAL_ACCESS_TOKEN"
 
-# ---- 1. 导出 ----
-echo "==> 导出 $ASSET"
-mkdir -p "$STUDIO/exports/svg" "$STUDIO/exports/png"
-rm -f "$STUDIO/exports/svg/$ASSET.svg" "$STUDIO/exports/svg/$ASSET.web.svg" \
-      "$STUDIO/exports/png/$ASSET"*.png
-
-# Illustrator MCP 导出（需 WorkBuddy 会话内调用，此处仅做文件后处理）
-# export_svg -> exports/svg/$ASSET.svg
-# export_web_svg -> exports/svg/$ASSET.web.svg
-# export_png -> exports/png/$ASSET-画板 1.png
-if [ -f "$STUDIO/exports/png/$ASSET-画板 1.png" ]; then
-    mv "$STUDIO/exports/png/$ASSET-画板 1.png" "$STUDIO/exports/png/$ASSET.png"
-elif [ -f "$STUDIO/exports/png/$ASSET-画板-1.png" ]; then
-    mv "$STUDIO/exports/png/$ASSET-画板-1.png" "$STUDIO/exports/png/$ASSET.png"
+# ---- 1. 生成 SVG（Illustrator 2027 已移除脚本侧 SVG 导出，改为独立生成）----
+echo "==> 生成 SVG"
+if [ -f "$STUDIO/source/build-svg.py" ]; then
+    python3 "$STUDIO/source/build-svg.py" "$STUDIO/exports/svg/$ASSET.svg"
+else
+    echo "    跳过（无 build-svg.py）"
 fi
 
-# ---- 2. 压缩 PNG（Illustrator 直出 32 位 RGBA，可达 79MB）----
-if [ -f "$STUDIO/exports/png/$ASSET.png" ]; then
-    BEFORE=$(du -h "$STUDIO/exports/png/$ASSET.png" | cut -f1)
-    sips -s format png -s formatOptions best \
-        "$STUDIO/exports/png/$ASSET.png" --out "$STUDIO/exports/png/$ASSET.png" >/dev/null 2>&1
-    AFTER=$(du -h "$STUDIO/exports/png/$ASSET.png" | cut -f1)
-    echo "==> PNG 压缩 $BEFORE -> $AFTER"
+# ---- 2. SVG → PNG（sips，macOS 自带）----
+SVG="$STUDIO/exports/svg/$ASSET.svg"
+PNG="$STUDIO/exports/png/$ASSET.png"
+if [ -f "$SVG" ]; then
+    mkdir -p "$STUDIO/exports/png"
+    rm -f "$PNG"
+    sips -s format png -Z 1280 "$SVG" --out "$PNG" >/dev/null 2>&1
+    if [ -f "$PNG" ]; then
+        echo "==> PNG 已生成 ($(du -h "$PNG" | cut -f1))"
+    else
+        echo "    PNG 转换失败"
+    fi
 fi
 
 # ---- 3. 克隆并提交 ----
