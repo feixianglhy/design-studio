@@ -65,9 +65,12 @@ fi
 echo "==> 克隆仓库"
 WORK="$ROOT/.publish-tmp"
 rm -rf "$WORK"
-git clone --depth 1 "https://x-access-token:$TOKEN@github.com/feixianglhy/design-studio.git" "$WORK" 2>/dev/null
+git clone --depth 1 "https://x-access-token:$TOKEN@github.com/feixianglhy/design-studio.git" "$WORK" 2>/dev/null || {
+    echo "错误: 克隆仓库失败"
+    exit 1
+}
 
-rsync -a --exclude '.git' "$STUDIO/" "$WORK/"
+rsync -a --exclude '.git' "$STUDIO/" "$WORK/" || true
 
 cd "$WORK"
 git config user.name "feixianglhy"
